@@ -113,12 +113,14 @@ private fun ElectroCalcApp() {
     var selectedScreen by remember { mutableStateOf("home") }
     BackHandler(enabled = selectedScreen != "home") { selectedScreen = "home" }
     val items = listOf(
-        CalculatorItem("Струм і потужність", "Розрахунок для трифазної мережі"),
-        CalculatorItem("Переріз кабелю", "Підбір за вихідною таблицею"),
-        CalculatorItem("Падіння напруги", "Перевірка втрат напруги"),
-        CalculatorItem("Автоматичний вимикач", "Довідковий розрахунок захисту"),
-        CalculatorItem("Збережені розрахунки", "Історія ваших обчислень"),
-        CalculatorItem("Каталог кабелів і проводів", "Фото, будова, матеріали та марки"),
+        CalculatorItem("Навчання", "Основи електрики, позначення та схеми"),
+        CalculatorItem("Формули", "Основні електротехнічні формули з поясненнями"),
+        CalculatorItem("Каталог кабелів і проводів", "Марки, будова, матеріали та призначення"),
+        CalculatorItem("Струм і потужність", "Навчальні поняття та одиниці вимірювання"),
+        CalculatorItem("Переріз кабелю", "Що означає переріз і від чого залежать характеристики"),
+        CalculatorItem("Падіння напруги", "Пояснення явища та його чинників"),
+        CalculatorItem("Автоматичний вимикач", "Призначення та маркування апаратів"),
+        CalculatorItem("Збережені розрахунки", "Історія навчальних нотаток"),
         CalculatorItem("Налаштування", "Оновлення та інформація")
     )
     val premiumColors = darkColorScheme(
@@ -140,6 +142,10 @@ private fun ElectroCalcApp() {
             }, label = "screen_transition") { catalogVisible ->
             if (catalogVisible == "catalog") {
                 CableCatalogScreen(onBack = { selectedScreen = "home" })
+            } else if (catalogVisible == "formulas") {
+                FormulaReferenceScreen(onBack = { selectedScreen = "home" })
+            } else if (catalogVisible == "learning") {
+                LearningScreen(section = "Навчання", onBack = { selectedScreen = "home" })
             } else if (catalogVisible != "home") {
                 LearningScreen(section = catalogVisible, onBack = { selectedScreen = "home" })
             } else {
@@ -186,6 +192,8 @@ private fun ElectroCalcApp() {
                                 "Автоматичний вимикач" -> "⏚"
                                 "Збережені розрахунки" -> "▤"
                                 "Каталог кабелів і проводів" -> "▥"
+                                "Навчання" -> "▰"
+                                "Формули" -> "ƒ"
                                 else -> "⚙"
                             }
                             AnimatedVisibility(
@@ -200,6 +208,8 @@ private fun ElectroCalcApp() {
                                         .clickable {
                                             selectedScreen = when (item.title) {
                                                 "Каталог кабелів і проводів" -> "catalog"
+                                                "Формули" -> "formulas"
+                                                "Навчання" -> "learning"
                                                 else -> item.title
                                             }
                                         },
@@ -233,8 +243,8 @@ private fun ElectroCalcApp() {
 
 @Composable
 private fun CableCatalogScreen(onBack: () -> Unit) {
-    val context = LocalContext.current
     var searchText by remember { mutableStateOf("") }
+    var expandedGroups by remember { mutableStateOf(setOf<String>()) }
     val filteredGroups = cableGroups.filter { group ->
         val query = searchText.trim()
         query.isEmpty() || group.title.contains(query, ignoreCase = true) ||
@@ -287,9 +297,12 @@ private fun CableCatalogScreen(onBack: () -> Unit) {
                     Text(group.description, style = MaterialTheme.typography.bodyMedium)
                     Text("Матеріали та будова: ${group.material}", style = MaterialTheme.typography.bodySmall)
                     TextButton(onClick = {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(group.sourceUrl)))
+                        expandedGroups = if (group.title in expandedGroups) expandedGroups - group.title else expandedGroups + group.title
                     }) {
-                        Text("Відкрити каталог виробника")
+                        Text(if (group.title in expandedGroups) "Згорнути описи марок" else "Показати описи марок")
+                    }
+                    if (group.title in expandedGroups) {
+                        Text(groupDetails(group.title), style = MaterialTheme.typography.bodyMedium, color = Color(0xFFE0E8F0))
                     }
                 }
             }
@@ -311,9 +324,98 @@ private fun CableCatalogScreen(onBack: () -> Unit) {
 }
 
 
+private fun groupDetails(title: String): String = when (title) {
+    "Силові кабелі" -> """
+        ВВГ — силовий кабель із мідними жилами та ПВХ-ізоляцією/оболонкою; конкретне виконання визначає паспорт.
+        ВВГнг — виконання з нормованими характеристиками нерозповсюдження горіння за умов випробувань стандарту.
+        ВВГнг-LS — виконання з нормованими показниками зниженого димо- та газовиділення.
+        ВВГ-П — плоске конструктивне виконання відповідної серії.
+        АВВГ — аналогічна група з алюмінієвими жилами.
+        ВБбШв — кабель із бронею та зовнішнім захисним шлангом; конструкцію шарів звіряють із документацією виробника.
+        ПвВГ / ПвПГ — сімейства силових кабелів із поліетиленовою ізоляцією; точне виконання та оболонка залежать від моделі.
+        NYM, NAYY — поширені європейські позначення кабельних сімейств; не є автоматичною заміною українських марок.
+    """.trimIndent()
+    "Контрольні кабелі" -> """
+        КВВГ — контрольний кабель із мідними жилами та ПВХ-ізоляцією.
+        АКВВГ — контрольне виконання з алюмінієвими жилами.
+        КВВГнг-LS — виконання з додатково нормованими характеристиками щодо горіння та димоутворення.
+        КВВГЭ — екрановане виконання; екран призначений для зменшення впливу електромагнітних завад за умов правильного застосування.
+        КВБбШв — броньоване виконання контрольного кабелю.
+        КВП / КВПЭ — позначення, що зустрічаються у кабелях керування та передавання сигналів; склад і характеристики потрібно уточнювати за повним маркуванням.
+    """.trimIndent()
+    "З'єднувальні проводи та шнури" -> """
+        ПВС — гнучкий з'єднувальний провід із багатодротовими мідними жилами та полівінілхлоридною ізоляцією й оболонкою.
+        ШВВП — плоский шнур із гнучкими мідними жилами; конкретне призначення визначається паспортом.
+        КГ — гнучкий кабель у гумовій ізоляції, що має різні виконання для рухомого обладнання.
+        КГтп — різновид сімейства гнучких кабелів; точний склад матеріалів визначає виробник.
+        H05VV-F — гармонізоване позначення гнучкого кабелю з ПВХ-ізоляцією та оболонкою.
+        H07RN-F — гармонізоване позначення гнучкого кабелю з гумовою ізоляцією/оболонкою для визначених виробником умов.
+    """.trimIndent()
+    "Проводи для електроустановок" -> """
+        ПВ1 — установчий провід із однодротовою мідною жилою у відповідному ізоляційному виконанні.
+        ПВ3 / ПВ4 — установчі проводи з гнучкішою багатодротовою мідною жилою; клас гнучкості звіряють із паспортом.
+        АПВ — установчий провід з алюмінієвою жилою.
+        ППВ / АППВ — плоскі установчі проводи; матеріал жил залежить від конкретного позначення.
+        H07V-U — гармонізоване позначення однодротового установчого проводу.
+        H07V-K — гармонізоване позначення гнучкого багатодротового установчого проводу.
+    """.trimIndent()
+    else -> "Детальний опис для цієї групи ще готується."
+}
+
+@Composable
+private fun FormulaReferenceScreen(onBack: () -> Unit) {
+    val formulas = listOf(
+        "Закон Ома" to "U = I × R\nНапруга пов'язана зі струмом та опором. U — вольти (В), I — ампери (А), R — оми (Ом).",
+        "Потужність у колі постійного струму" to "P = U × I\nP — вати (Вт), U — вольти (В), I — ампери (А). Це базове навчальне співвідношення.",
+        "Опір" to "R = U / I\nПоказує відношення напруги до струму в межах моделі простого кола.",
+        "Електрична енергія" to "E = P × t\nE — енергія, P — потужність, t — час. Одиниці мають бути узгоджені.",
+        "Кількість електрики" to "Q = I × t\nQ — електричний заряд, I — струм, t — час.",
+        "Частота" to "f = 1 / T\nf — частота в герцах (Гц), T — період у секундах (с).",
+        "Кутова частота" to "ω = 2πf\nω — кутова частота, f — частота, π — математична стала."
+    )
+    Column(
+        modifier = Modifier.fillMaxSize().background(Color(0xFF090F17))
+            .verticalScroll(rememberScrollState()).padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("Формули", style = MaterialTheme.typography.headlineSmall, color = Color.White)
+            TextButton(onClick = onBack) { Text("Назад") }
+        }
+        Text(
+            "Навчальна довідка: формули пояснюють зв'язки між фізичними величинами. Тут немає автоматичного підбору кабелів, захисту чи параметрів реальної електроустановки.",
+            color = Color(0xFFAFBECC), style = MaterialTheme.typography.bodyMedium
+        )
+        formulas.forEach { (name, description) ->
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF26394A)),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF142130))
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(name, color = Color(0xFF65F0D9), style = MaterialTheme.typography.titleMedium)
+                    Text(description, color = Color.White, style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+        }
+        Text(
+            "Для змінного струму та реальних навантажень потрібні додаткові параметри й відповідні стандарти. Не використовуй цей довідник як інструкцію з монтажу або проєктування.",
+            color = Color(0xFFAFBECC), style = MaterialTheme.typography.bodySmall
+        )
+    }
+}
+
 @Composable
 private fun LearningScreen(section: String, onBack: () -> Unit) {
     val details = when (section) {
+        "Навчання" -> listOf(
+            "Електричні величини" to "Струм (А) — упорядкований рух електричних зарядів; напруга (В) — різниця потенціалів; опір (Ом) — властивість ділянки кола протидіяти струму; потужність (Вт) — швидкість передавання або перетворення енергії.",
+            "Позначення на схемах" to "L — лінійний провідник; N — нейтральний провідник; PE — захисний провідник; ⏚ — заземлення; ~ — змінний струм; ⎓ — постійний струм. Значення символів потрібно звіряти з легендою конкретного креслення.",
+            "Елементи креслень" to "На електричних схемах умовними графічними позначеннями показують джерела живлення, вимикачі, запобіжники, з'єднання, навантаження та вимірювальні прилади. Лінії показують електричні зв'язки, а перетини та вузли читають за правилами стандарту й легендою схеми.",
+            "Як читати креслення" to "Спочатку знайомляться з назвою та призначенням схеми, умовними позначеннями, легендою, нумерацією елементів і примітками. Навчальні схеми в застосунку призначені для розуміння символів, а не для монтажу.",
+            "Електробезпека" to "Не торкайся відкритих провідників та обладнання. Реальні електромонтажні роботи, вимірювання і перевірку схем виконують лише під наглядом кваліфікованого фахівця та за чинними правилами."
+        )
         "Струм і потужність" -> listOf(
             "Електричний струм" to "Упорядкований рух електричних зарядів. Одиниця вимірювання — ампер (А).",
             "Напруга" to "Різниця електричних потенціалів між двома точками. Одиниця вимірювання — вольт (В).",
