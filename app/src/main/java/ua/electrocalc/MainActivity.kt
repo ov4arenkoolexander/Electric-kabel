@@ -6,8 +6,14 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -22,6 +28,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -33,6 +40,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -103,20 +114,54 @@ private fun ElectroCalcApp() {
         CalculatorItem("Каталог кабелів і проводів", "Фото, будова, матеріали та марки"),
         CalculatorItem("Налаштування", "Оновлення та інформація")
     )
-    MaterialTheme {
-        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            if (showCatalog) {
+    val premiumColors = darkColorScheme(
+        primary = Color(0xFF55E6D0),
+        onPrimary = Color(0xFF062A28),
+        secondary = Color(0xFF8FAEFF),
+        background = Color(0xFF090F17),
+        surface = Color(0xFF121C28),
+        surfaceVariant = Color(0xFF1B2938),
+        onBackground = Color(0xFFF2F6FA),
+        onSurface = Color(0xFFF2F6FA),
+        onSurfaceVariant = Color(0xFFAFBECC)
+    )
+    MaterialTheme(colorScheme = premiumColors) {
+        Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF090F17)) {
+            AnimatedContent(targetState = showCatalog, transitionSpec = {
+                androidx.compose.animation.fadeIn(tween(220)) togetherWith
+                    androidx.compose.animation.fadeOut(tween(160))
+            }, label = "screen_transition") { catalogVisible ->
+            if (catalogVisible) {
                 CableCatalogScreen(onBack = { showCatalog = false })
             } else {
                 Column(
-                    modifier = Modifier.fillMaxSize().padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    modifier = Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(listOf(Color(0xFF101D2B), Color(0xFF090F17)))
+                    ).padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Text("ElectroCalc", style = MaterialTheme.typography.headlineLarge)
-                    Text("Електротехнічні розрахунки", style = MaterialTheme.typography.titleMedium)
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(28.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color.Transparent)
+                    ) {
+                        Box(
+                            modifier = Modifier.fillMaxWidth().background(
+                                Brush.linearGradient(listOf(Color(0xFF173C49), Color(0xFF17263B), Color(0xFF20213A)))
+                            ).padding(22.dp)
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                Text("ELECTROCALC", color = Color(0xFF55E6D0), style = MaterialTheme.typography.labelLarge)
+                                Text("Розумні електророзрахунки", style = MaterialTheme.typography.headlineSmall, color = Color.White)
+                                Text("Інструменти та довідник в одному місці", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFD0DCE8))
+                            }
+                        }
+                    }
+                    Text("Інструменти", style = MaterialTheme.typography.titleLarge, color = Color.White)
                     Text(
                         "Довідкові матеріали та розрахунки. Технічні параметри потрібно звіряти з паспортом конкретного виробу.",
-                        style = MaterialTheme.typography.bodyMedium
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color(0xFFAFBECC)
                     )
                     LazyVerticalGrid(
                         columns = GridCells.Adaptive(minSize = 150.dp),
@@ -125,15 +170,28 @@ private fun ElectroCalcApp() {
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         items(items) { item ->
+                            val cardScale by animateFloatAsState(
+                                targetValue = 1f,
+                                animationSpec = tween(350),
+                                label = "tile_scale"
+                            )
                             Card(
-                                modifier = Modifier.fillMaxWidth().clickable {
-                                    if (item.title == "Каталог кабелів і проводів") showCatalog = true
-                                },
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+                                modifier = Modifier.fillMaxWidth().scale(cardScale).animateContentSize()
+                                    .clickable {
+                                        if (item.title == "Каталог кабелів і проводів") showCatalog = true
+                                    },
+                                shape = RoundedCornerShape(22.dp),
+                                colors = CardDefaults.cardColors(containerColor = Color(0xFF142130)),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
                             ) {
-                                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text(item.title, style = MaterialTheme.typography.titleMedium)
-                                    Text(item.description, style = MaterialTheme.typography.bodySmall)
+                                Column(modifier = Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                                    Box(
+                                        modifier = Modifier.background(Color(0xFF203B48), RoundedCornerShape(13.dp)).padding(9.dp)
+                                    ) {
+                                        Text("✦", color = Color(0xFF55E6D0), style = MaterialTheme.typography.titleMedium)
+                                    }
+                                    Text(item.title, style = MaterialTheme.typography.titleMedium, color = Color.White)
+                                    Text(item.description, style = MaterialTheme.typography.bodySmall, color = Color(0xFFAFBECC))
                                 }
                             }
                         }
@@ -156,11 +214,11 @@ private fun CableCatalogScreen(onBack: () -> Unit) {
             group.material.contains(query, ignoreCase = true)
     }
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        modifier = Modifier.fillMaxSize().background(Color(0xFF090F17)).verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Каталог кабелів і проводів", style = MaterialTheme.typography.headlineSmall)
+            Text("Каталог кабелів і проводів", style = MaterialTheme.typography.headlineSmall, color = Color.White)
             TextButton(onClick = onBack) { Text("Назад") }
         }
         Text(
@@ -180,7 +238,9 @@ private fun CableCatalogScreen(onBack: () -> Unit) {
         filteredGroups.forEach { group ->
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF142130)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
             ) {
                 Column(
                     modifier = Modifier.padding(14.dp),
