@@ -1,25 +1,39 @@
 package ua.electrocalc
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -30,47 +44,147 @@ class MainActivity : ComponentActivity() {
 
 private data class CalculatorItem(val title: String, val description: String)
 
+private data class CableGroup(
+    val title: String,
+    val imageUrl: String,
+    val types: String,
+    val description: String,
+    val material: String,
+    val sourceUrl: String
+)
+
+private val cableGroups = listOf(
+    CableGroup(
+        "Силові кабелі",
+        "https://kablex.ua/storage/app/media/3-Catalog-category/Kabeli_sylovi_b.jpg",
+        "ВВГ, ВВГнг, ВВГнг-LS, ВВГ-П, АВВГ, ВБбШв",
+        "Для передавання та розподілу електроенергії. Є різні виконання для стаціонарних мереж.",
+        "Жили можуть бути мідними або алюмінієвими. Ізоляція та оболонка залежать від конкретної марки й виконання.",
+        "https://kablex.ua/katalog"
+    ),
+    CableGroup(
+        "Контрольні кабелі",
+        "https://kablex.ua/storage/app/media/3-Catalog-category/Kabeli_kontrolni_b.jpg",
+        "КВВГ, АКВВГ, КВВГнг, КВБбШв",
+        "Застосовуються у колах керування, сигналізації та під'єднання стаціонарних електричних апаратів.",
+        "Матеріал жил, кількість жил, ізоляція та наявність броні визначаються паспортом конкретного виробу.",
+        "https://kablex.ua/katalog"
+    ),
+    CableGroup(
+        "З'єднувальні проводи та шнури",
+        "https://kablex.ua/storage/app/media/3-Catalog-category/Shnuri-zednuvalni_b.jpg",
+        "ПВС, ПВСнг, ШВВП, ШВВПнг",
+        "Гнучкі з'єднувальні вироби для електроприладів та обладнання відповідно до призначення виробника.",
+        "Конструкція жил і матеріал ізоляції залежать від типу та конкретної модифікації.",
+        "https://kablex.ua/katalog"
+    ),
+    CableGroup(
+        "Проводи для електроустановок",
+        "https://kablex.ua/storage/app/media/3-Catalog-category/Droty_dlia_elektroustanovok_b.jpg",
+        "ПВ1, ПВ3, АПВ, ППВ, АППВ",
+        "Проводи для електроустановок; точне призначення та умови використання визначаються паспортом виробу.",
+        "Виконання можуть відрізнятися матеріалом жили, гнучкістю та видом ізоляції.",
+        "https://kablex.ua/katalog"
+    )
+)
+
 @Composable
 private fun ElectroCalcApp() {
+    var showCatalog by remember { mutableStateOf(false) }
     val items = listOf(
         CalculatorItem("Струм і потужність", "Розрахунок для трифазної мережі"),
         CalculatorItem("Переріз кабелю", "Підбір за вихідною таблицею"),
         CalculatorItem("Падіння напруги", "Перевірка втрат напруги"),
         CalculatorItem("Автоматичний вимикач", "Довідковий розрахунок захисту"),
         CalculatorItem("Збережені розрахунки", "Історія ваших обчислень"),
+        CalculatorItem("Каталог кабелів і проводів", "Фото, будова, матеріали та марки"),
         CalculatorItem("Налаштування", "Оновлення та інформація")
     )
     MaterialTheme {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            Column(
-                modifier = Modifier.fillMaxSize().padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text("ElectroCalc", style = MaterialTheme.typography.headlineLarge)
-                Text("Електротехнічні розрахунки", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    "Початкова версія інтерфейсу. Розрахункові таблиці будуть додані після перевірки Excel-файлу.",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 150.dp),
-                    contentPadding = PaddingValues(vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+            if (showCatalog) {
+                CableCatalogScreen(onBack = { showCatalog = false })
+            } else {
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(items) { item ->
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
-                        ) {
-                            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(item.title, style = MaterialTheme.typography.titleMedium)
-                                Text(item.description, style = MaterialTheme.typography.bodySmall)
+                    Text("ElectroCalc", style = MaterialTheme.typography.headlineLarge)
+                    Text("Електротехнічні розрахунки", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Довідкові матеріали та розрахунки. Технічні параметри потрібно звіряти з паспортом конкретного виробу.",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    LazyVerticalGrid(
+                        columns = GridCells.Adaptive(minSize = 150.dp),
+                        contentPadding = PaddingValues(vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        items(items) { item ->
+                            Card(
+                                modifier = Modifier.fillMaxWidth().clickable {
+                                    if (item.title == "Каталог кабелів і проводів") showCatalog = true
+                                },
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+                            ) {
+                                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(item.title, style = MaterialTheme.typography.titleMedium)
+                                    Text(item.description, style = MaterialTheme.typography.bodySmall)
+                                }
                             }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun CableCatalogScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("Каталог кабелів і проводів", style = MaterialTheme.typography.headlineSmall)
+            TextButton(onClick = onBack) { Text("Назад") }
+        }
+        Text(
+            "Огляд основних груп продукції за каталогом Kablex. Зображення є ілюстраціями груп, а не фото кожної окремої модифікації.",
+            style = MaterialTheme.typography.bodyMedium
+        )
+        cableGroups.forEach { group ->
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    AsyncImage(
+                        model = group.imageUrl,
+                        contentDescription = group.title,
+                        modifier = Modifier.fillMaxWidth().height(170.dp)
+                    )
+                    Text(group.title, style = MaterialTheme.typography.titleLarge)
+                    Text("Марки: ${group.types}", style = MaterialTheme.typography.bodyMedium)
+                    Text(group.description, style = MaterialTheme.typography.bodyMedium)
+                    Text("Матеріали та будова: ${group.material}", style = MaterialTheme.typography.bodySmall)
+                    TextButton(onClick = {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(group.sourceUrl)))
+                    }) {
+                        Text("Відкрити каталог виробника")
+                    }
+                }
+            }
+        }
+        Text(
+            "Перерізи та допустимі параметри відрізняються залежно від марки, кількості жил і конструкції. У застосунку не показується універсальне навантаження для марки: його не існує без урахування умов та паспорта виробу. Підбір для реальної електроустановки має перевіряти кваліфікований фахівець.",
+            style = MaterialTheme.typography.bodySmall
+        )
     }
 }
