@@ -7,6 +7,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -42,11 +45,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 
 class MainActivity : ComponentActivity() {
@@ -171,28 +177,44 @@ private fun ElectroCalcApp() {
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         items(items) { item ->
-                            val cardScale by animateFloatAsState(
-                                targetValue = 1f,
-                                animationSpec = tween(350),
-                                label = "tile_scale"
-                            )
-                            Card(
-                                modifier = Modifier.fillMaxWidth().scale(cardScale).animateContentSize()
-                                    .clickable {
-                                        if (item.title == "Каталог кабелів і проводів") showCatalog = true
-                                    },
-                                shape = RoundedCornerShape(22.dp),
-                                colors = CardDefaults.cardColors(containerColor = Color(0xFF142130)),
-                                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+                            val symbol = when (item.title) {
+                                "Струм і потужність" -> "ϟ"
+                                "Переріз кабелю" -> "⌁"
+                                "Падіння напруги" -> "↘"
+                                "Автоматичний вимикач" -> "⏚"
+                                "Збережені розрахунки" -> "▤"
+                                "Каталог кабелів і проводів" -> "▥"
+                                else -> "⚙"
+                            }
+                            AnimatedVisibility(
+                                visible = true,
+                                enter = fadeIn(tween(420)) + slideInVertically(
+                                    animationSpec = tween(420),
+                                    initialOffsetY = { it / 5 }
+                                )
                             ) {
-                                Column(modifier = Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                                    Box(
-                                        modifier = Modifier.background(Color(0xFF203B48), RoundedCornerShape(13.dp)).padding(9.dp)
-                                    ) {
-                                        Text("✦", color = Color(0xFF55E6D0), style = MaterialTheme.typography.titleMedium)
+                                Card(
+                                    modifier = Modifier.fillMaxWidth().animateContentSize()
+                                        .clickable {
+                                            if (item.title == "Каталог кабелів і проводів") showCatalog = true
+                                        },
+                                    shape = RoundedCornerShape(22.dp),
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF26394A)),
+                                    colors = CardDefaults.cardColors(containerColor = Color(0xFF142130)),
+                                    elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+                                ) {
+                                    Column(modifier = Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+                                        Box(
+                                            modifier = Modifier.background(
+                                                Brush.linearGradient(listOf(Color(0xFF24515A), Color(0xFF263B59))),
+                                                RoundedCornerShape(14.dp)
+                                            ).padding(horizontal = 12.dp, vertical = 8.dp)
+                                        ) {
+                                            Text(symbol, color = Color(0xFF65F0D9), fontSize = 23.sp)
+                                        }
+                                        Text(item.title, style = MaterialTheme.typography.titleMedium, color = Color.White)
+                                        Text(item.description, style = MaterialTheme.typography.bodySmall, color = Color(0xFFAFBECC))
                                     }
-                                    Text(item.title, style = MaterialTheme.typography.titleMedium, color = Color.White)
-                                    Text(item.description, style = MaterialTheme.typography.bodySmall, color = Color(0xFFAFBECC))
                                 }
                             }
                         }
@@ -251,7 +273,9 @@ private fun CableCatalogScreen(onBack: () -> Unit) {
                     AsyncImage(
                         model = group.imageUrl,
                         contentDescription = group.title,
+                        contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxWidth().height(170.dp)
+                            .clip(RoundedCornerShape(17.dp))
                     )
                     Text(group.title, style = MaterialTheme.typography.titleLarge)
                     Text("Марки: ${group.types}", style = MaterialTheme.typography.bodyMedium)
