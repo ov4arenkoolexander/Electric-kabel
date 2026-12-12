@@ -110,8 +110,8 @@ private val cableGroups = listOf(
 
 @Composable
 private fun ElectroCalcApp() {
-    var showCatalog by remember { mutableStateOf(false) }
-    BackHandler(enabled = showCatalog) { showCatalog = false }
+    var selectedScreen by remember { mutableStateOf("home") }
+    BackHandler(enabled = selectedScreen != "home") { selectedScreen = "home" }
     val items = listOf(
         CalculatorItem("Струм і потужність", "Розрахунок для трифазної мережі"),
         CalculatorItem("Переріз кабелю", "Підбір за вихідною таблицею"),
@@ -134,12 +134,14 @@ private fun ElectroCalcApp() {
     )
     MaterialTheme(colorScheme = premiumColors) {
         Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF090F17)) {
-            AnimatedContent(targetState = showCatalog, transitionSpec = {
+            AnimatedContent(targetState = selectedScreen, transitionSpec = {
                 androidx.compose.animation.fadeIn(tween(220)) togetherWith
                     androidx.compose.animation.fadeOut(tween(160))
             }, label = "screen_transition") { catalogVisible ->
-            if (catalogVisible) {
-                CableCatalogScreen(onBack = { showCatalog = false })
+            if (catalogVisible == "catalog") {
+                CableCatalogScreen(onBack = { selectedScreen = "home" })
+            } else if (catalogVisible != "home") {
+                LearningScreen(section = catalogVisible, onBack = { selectedScreen = "home" })
             } else {
                 Column(
                     modifier = Modifier.fillMaxSize().background(
@@ -196,7 +198,10 @@ private fun ElectroCalcApp() {
                                 Card(
                                     modifier = Modifier.fillMaxWidth().animateContentSize()
                                         .clickable {
-                                            if (item.title == "Каталог кабелів і проводів") showCatalog = true
+                                            selectedScreen = when (item.title) {
+                                                "Каталог кабелів і проводів" -> "catalog"
+                                                else -> item.title
+                                            }
                                         },
                                     shape = RoundedCornerShape(22.dp),
                                     border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF26394A)),
@@ -302,5 +307,75 @@ private fun CableCatalogScreen(onBack: () -> Unit) {
             "Перерізи та допустимі параметри відрізняються залежно від марки, кількості жил і конструкції. У застосунку не показується універсальне навантаження для марки: його не існує без урахування умов та паспорта виробу. Підбір для реальної електроустановки має перевіряти кваліфікований фахівець.",
             style = MaterialTheme.typography.bodySmall
         )
+    }
+}
+
+
+@Composable
+private fun LearningScreen(section: String, onBack: () -> Unit) {
+    val details = when (section) {
+        "Струм і потужність" -> listOf(
+            "Електричний струм" to "Упорядкований рух електричних зарядів. Одиниця вимірювання — ампер (А).",
+            "Напруга" to "Різниця електричних потенціалів між двома точками. Одиниця вимірювання — вольт (В).",
+            "Потужність" to "Швидкість передавання або перетворення електричної енергії. Одиниця вимірювання — ват (Вт).",
+            "Навчальний зв'язок величин" to "Для простого кола постійного струму використовують співвідношення P = U × I. У змінному струмі та реальних навантаженнях важливі також коефіцієнт потужності й характер навантаження."
+        )
+        "Переріз кабелю" -> listOf(
+            "Що означає переріз" to "Площа поперечного перерізу металевої жили. Її зазвичай зазначають у квадратних міліметрах (мм²).",
+            "Матеріал провідника" to "Мідь та алюміній мають різні електричні й механічні властивості. Їх не можна вважати взаємозамінними без перевірки вимог виробу та системи.",
+            "Конструкція жили" to "Жила може бути однодротовою або багатодротовою. Гнучкість залежить від конструкції та класу провідника.",
+            "Важливо" to "Саме значення перерізу не визначає безпечну допустиму потужність. Вона залежить від стандарту, ізоляції, температури, способу прокладання, групування та інших умов. Цей розділ не є інструкцією з підбору кабелю."
+        )
+        "Падіння напруги" -> listOf(
+            "Що це таке" to "Зменшення напруги між початком і кінцем провідника під час проходження струму.",
+            "Чому виникає" to "Провідник має електричний опір та імпеданс. Частина електричної енергії перетворюється на тепло.",
+            "Що впливає" to "На величину впливають матеріал і довжина провідника, його геометрія, температура, струм та характер кола.",
+            "Для навчання" to "Поняття падіння напруги допомагає зрозуміти роботу електричних кіл. Перевірку реальної установки виконують за чинними нормами та документацією."
+        )
+        "Автоматичний вимикач" -> listOf(
+            "Призначення" to "Автоматичний вимикач призначений для захисту електричного кола від надструмів у межах характеристик конкретного апарата.",
+            "Основні параметри" to "На маркуванні можуть зазначатися номінальний струм, характеристика спрацювання, вимикальна здатність, кількість полюсів та стандарт.",
+            "Не плутати" to "Автоматичний вимикач не замінює всі інші засоби електрозахисту й не гарантує безпеку сам по собі.",
+            "Важливо" to "Вибір і координація захисту для реальної електроустановки потребують перевірки проєкту, умов мережі, провідників і чинних норм кваліфікованим фахівцем."
+        )
+        "Збережені розрахунки" -> listOf(
+            "Розділ у розробці" to "Тут згодом можна буде зберігати навчальні нотатки та довідкові записи.",
+            "Безпека" to "Не використовуйте неперевірені записи або приблизні значення для монтажу чи зміни електроустановок."
+        )
+        else -> listOf(
+            "Про ElectroCalc" to "Довідковий застосунок для вивчення електротехнічних понять і перегляду каталогу кабелів.",
+            "Дані виробників" to "Характеристики конкретного виробу потрібно звіряти з його актуальним паспортом і технічною документацією.",
+            "Безпека" to "Застосунок не замінює проєкт, чинні норми або перевірку кваліфікованого фахівця."
+        )
+    }
+
+    Column(
+        modifier = Modifier.fillMaxSize()
+            .background(Brush.verticalGradient(listOf(Color(0xFF101D2B), Color(0xFF090F17))))
+            .verticalScroll(rememberScrollState()).padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(section, style = MaterialTheme.typography.headlineSmall, color = Color.White)
+            TextButton(onClick = onBack) { Text("Назад") }
+        }
+        Text(
+            "Навчальний довідник. Інформація нижче пояснює поняття, але не виконує проєктний підбір і не призначена для монтажних рішень.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = Color(0xFFAFBECC)
+        )
+        details.forEach { (title, body) ->
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF26394A)),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF142130))
+            ) {
+                Column(modifier = Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(title, color = Color(0xFF65F0D9), style = MaterialTheme.typography.titleMedium)
+                    Text(body, color = Color(0xFFE0E8F0), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
     }
 }
