@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -92,6 +93,7 @@ private val cableGroups = listOf(
 @Composable
 private fun ElectroCalcApp() {
     var showCatalog by remember { mutableStateOf(false) }
+    BackHandler(enabled = showCatalog) { showCatalog = false }
     val items = listOf(
         CalculatorItem("Струм і потужність", "Розрахунок для трифазної мережі"),
         CalculatorItem("Переріз кабелю", "Підбір за вихідною таблицею"),
