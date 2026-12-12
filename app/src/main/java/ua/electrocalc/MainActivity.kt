@@ -108,7 +108,7 @@ private val cableGroups = listOf(
     ),
     CableGroup(
         "Мережеві кабелі та вита пара",
-        "https://odeskabel.com/ua/94-en/info/481-catalog.html",
+        "",
         "U/UTP, F/UTP, S/FTP, FTP, категорії Cat 5e, Cat 6, Cat 6A",
         "Кабелі для передавання даних у локальних мережах. Категорія та конструкція визначають заявлені характеристики конкретного виробу.",
         "Зазвичай містять кручені пари мідних провідників, ізоляцію пар і зовнішню оболонку; окремі конструкції мають загальний або парний екран.",
@@ -116,7 +116,7 @@ private val cableGroups = listOf(
     ),
     CableGroup(
         "Волоконно-оптичні кабелі",
-        "https://odeskabel.com/ua/94-en/info/481-catalog.html",
+        "",
         "ОК, ОКТ, внутрішньооб'єктові, зовнішні, з центральною трубкою, модульної конструкції",
         "Призначені для передавання інформації світловими сигналами. Застосовуються в телекомунікаційних і магістральних мережах.",
         "Основу становлять оптичні волокна зі скла або спеціальних полімерів; конструкція може містити буферні покриття, силові елементи, гідрофобний захист та зовнішню оболонку.",
@@ -124,7 +124,7 @@ private val cableGroups = listOf(
     ),
     CableGroup(
         "Коаксіальні та радіочастотні кабелі",
-        "https://odeskabel.com/ua/94-en/info/481-catalog.html",
+        "",
         "RG-6, RG-59, RG-11 та спеціальні радіочастотні виконання",
         "Передають високочастотні сигнали; використовуються в системах телебачення, зв'язку та радіочастотному обладнанні відповідно до специфікації.",
         "Мають центральний провідник, діелектричний шар, металевий екран і зовнішню оболонку. Матеріал центральної жили та тип екрана відрізняються між моделями.",
@@ -132,7 +132,7 @@ private val cableGroups = listOf(
     ),
     CableGroup(
         "Самонесучі ізольовані проводи",
-        "https://gridcable.com.ua/catalogs/",
+        "",
         "СІП-1, СІП-2, СІП-3, СІП-4, СІП-5",
         "Окрема група ізольованих проводів для повітряних електричних мереж. Різні типи мають відмінну конструкцію та призначення.",
         "Залежно від виконання застосовуються алюмінієві струмопровідні жили, поліетиленова ізоляція та несучий елемент або несуча функція однієї з жил.",
@@ -140,7 +140,7 @@ private val cableGroups = listOf(
     ),
     CableGroup(
         "Гнучкі силові кабелі",
-        "https://amperok.com.ua/kabel-provid/vse_dlya_elektrykiv",
+        "",
         "КГ, H07RN-F, КГтп та інші гумоізольовані виконання",
         "Кабелі з гнучкою конструкцією для рухомого або переносного обладнання, якщо це прямо дозволено паспортом конкретного виробу.",
         "Можуть мати багатодротові мідні жили, гумову або еластомерну ізоляцію та зовнішню оболонку з матеріалу, стійкого до умов, зазначених виробником.",
@@ -148,7 +148,7 @@ private val cableGroups = listOf(
     ),
     CableGroup(
         "Кабелі для сонячних систем",
-        "https://amperok.com.ua/kabel-provid/vse_dlya_elektrykiv",
+        "",
         "H1Z2Z2-K, PV1-F та інші фотогальванічні кабелі",
         "Спеціалізовані кабелі, які виробники декларують для з'єднань у фотогальванічних системах. Властивості залежать від стандарту й сертифікації моделі.",
         "Зазвичай мають багатодротову мідну жилу та спеціальну ізоляцію й оболонку, розраховані виробником на відповідні зовнішні умови та ультрафіолетове випромінювання.",
@@ -335,13 +335,15 @@ private fun CableCatalogScreen(onBack: () -> Unit) {
                     modifier = Modifier.padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    AsyncImage(
-                        model = group.imageUrl,
-                        contentDescription = group.title,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxWidth().height(170.dp)
-                            .clip(RoundedCornerShape(17.dp))
-                    )
+                    if (group.imageUrl.isNotBlank()) {
+                        AsyncImage(
+                            model = group.imageUrl,
+                            contentDescription = group.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxWidth().height(170.dp)
+                                .clip(RoundedCornerShape(17.dp))
+                        )
+                    }
                     Text(group.title, style = MaterialTheme.typography.titleLarge)
                     Text("Марки: ${group.types}", style = MaterialTheme.typography.bodyMedium)
                     Text(group.description, style = MaterialTheme.typography.bodyMedium)
