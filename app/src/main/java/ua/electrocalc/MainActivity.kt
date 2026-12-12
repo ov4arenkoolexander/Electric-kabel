@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -144,6 +145,14 @@ private fun ElectroCalcApp() {
 @Composable
 private fun CableCatalogScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    var searchText by remember { mutableStateOf("") }
+    val filteredGroups = cableGroups.filter { group ->
+        val query = searchText.trim()
+        query.isEmpty() || group.title.contains(query, ignoreCase = true) ||
+            group.types.contains(query, ignoreCase = true) ||
+            group.description.contains(query, ignoreCase = true) ||
+            group.material.contains(query, ignoreCase = true)
+    }
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -156,7 +165,17 @@ private fun CableCatalogScreen(onBack: () -> Unit) {
             "Огляд основних груп продукції за каталогом Kablex. Зображення є ілюстраціями груп, а не фото кожної окремої модифікації.",
             style = MaterialTheme.typography.bodyMedium
         )
-        cableGroups.forEach { group ->
+        OutlinedTextField(
+            value = searchText,
+            onValueChange = { searchText = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Пошук кабелю або марки") },
+            singleLine = true
+        )
+        if (filteredGroups.isEmpty()) {
+            Text("За цим запитом нічого не знайдено.", style = MaterialTheme.typography.bodyMedium)
+        }
+        filteredGroups.forEach { group ->
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
