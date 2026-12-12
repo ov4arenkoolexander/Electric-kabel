@@ -366,15 +366,22 @@ private fun groupDetails(title: String): String = when (title) {
 
 @Composable
 private fun FormulaReferenceScreen(onBack: () -> Unit) {
+    var voltage by remember { mutableStateOf("") }
+    var current by remember { mutableStateOf("") }
+    var resistance by remember { mutableStateOf("") }
+    var result by remember { mutableStateOf("Введи будь-які два значення для навчального прикладу та натисни «Обчислити».") }
+
     val formulas = listOf(
-        "Закон Ома" to "U = I × R\nНапруга пов'язана зі струмом та опором. U — вольти (В), I — ампери (А), R — оми (Ом).",
-        "Потужність у колі постійного струму" to "P = U × I\nP — вати (Вт), U — вольти (В), I — ампери (А). Це базове навчальне співвідношення.",
-        "Опір" to "R = U / I\nПоказує відношення напруги до струму в межах моделі простого кола.",
-        "Електрична енергія" to "E = P × t\nE — енергія, P — потужність, t — час. Одиниці мають бути узгоджені.",
-        "Кількість електрики" to "Q = I × t\nQ — електричний заряд, I — струм, t — час.",
-        "Частота" to "f = 1 / T\nf — частота в герцах (Гц), T — період у секундах (с).",
-        "Кутова частота" to "ω = 2πf\nω — кутова частота, f — частота, π — математична стала."
+        "Закон Ома" to "U = I × R\nU — напруга у вольтах (В); I — струм в амперах (А); R — опір в омах (Ом).",
+        "Струм" to "I = U / R\nСтрум — відношення напруги до опору в простій моделі кола.",
+        "Опір" to "R = U / I\nОпір — відношення напруги до струму в простій моделі кола.",
+        "Потужність" to "P = U × I\nP — потужність у ватах (Вт). Формула наведена для базової моделі кола постійного струму.",
+        "Електрична енергія" to "E = P × t\nE — енергія; P — потужність; t — час. Узгоджуй одиниці вимірювання.",
+        "Електричний заряд" to "Q = I × t\nQ — заряд у кулонах (Кл), I — струм (А), t — час (с).",
+        "Частота" to "f = 1 / T\nf — частота у герцах (Гц), T — період у секундах (с).",
+        "Кутова частота" to "ω = 2πf\nω — кутова частота; f — частота; π — математична стала."
     )
+
     Column(
         modifier = Modifier.fillMaxSize().background(Color(0xFF090F17))
             .verticalScroll(rememberScrollState()).padding(18.dp),
@@ -385,9 +392,68 @@ private fun FormulaReferenceScreen(onBack: () -> Unit) {
             TextButton(onClick = onBack) { Text("Назад") }
         }
         Text(
-            "Навчальна довідка: формули пояснюють зв'язки між фізичними величинами. Тут немає автоматичного підбору кабелів, захисту чи параметрів реальної електроустановки.",
+            "Навчальний калькулятор простої моделі кола постійного струму. Введи будь-які два значення U, I та R — застосунок обчислить третє й покаже потужність, якщо даних достатньо.",
             color = Color(0xFFAFBECC), style = MaterialTheme.typography.bodyMedium
         )
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF315466)),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF142130))
+        ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Калькулятор закону Ома", color = Color(0xFF65F0D9), style = MaterialTheme.typography.titleLarge)
+                OutlinedTextField(
+                    value = voltage, onValueChange = { voltage = it; result = "Натисни «Обчислити», щоб отримати результат." },
+                    modifier = Modifier.fillMaxWidth(), label = { Text("Напруга U (В)") }, singleLine = true
+                )
+                OutlinedTextField(
+                    value = current, onValueChange = { current = it; result = "Натисни «Обчислити», щоб отримати результат." },
+                    modifier = Modifier.fillMaxWidth(), label = { Text("Струм I (А)") }, singleLine = true
+                )
+                OutlinedTextField(
+                    value = resistance, onValueChange = { resistance = it; result = "Натисни «Обчислити», щоб отримати результат." },
+                    modifier = Modifier.fillMaxWidth(), label = { Text("Опір R (Ом)") }, singleLine = true
+                )
+                TextButton(onClick = {
+                    fun parse(value: String): Double? = value.trim().replace(',', '.').toDoubleOrNull()
+                    val u = parse(voltage)
+                    val i = parse(current)
+                    val r = parse(resistance)
+                    val count = listOf(u, i, r).count { it != null }
+                    result = when {
+                        count != 2 -> "Потрібно ввести рівно два числові значення. Використовуй додатні числа."
+                        listOf(u, i, r).filterNotNull().any { !it.isFinite() || it <= 0.0 } ->
+                            "Перевір введені значення: для цього навчального прикладу потрібні додатні скінченні числа."
+                        u == null && i != null && r != null -> {
+                            val calculated = i * r
+                            voltage = String.format("%.3f", calculated)
+                            "Напруга: U = I × R = " + String.format("%.3f", calculated) + " В"
+                        }
+                        i == null && u != null && r != null -> {
+                            val calculated = u / r
+                            current = String.format("%.3f", calculated)
+                            "Струм: I = U / R = " + String.format("%.3f", calculated) + " А"
+                        }
+                        r == null && u != null && i != null -> {
+                            val calculated = u / i
+                            resistance = String.format("%.3f", calculated)
+                            "Опір: R = U / I = " + String.format("%.3f", calculated) + " Ом"
+                        }
+                        else -> "Не вдалося виконати обчислення. Перевір значення."
+                    }
+                    val finalU = parse(voltage)
+                    val finalI = parse(current)
+                    if (finalU != null && finalI != null && finalU > 0 && finalI > 0) {
+                        result += "\nНавчальна потужність: P = U × I = " + String.format("%.3f", finalU * finalI) + " Вт"
+                    }
+                }) {
+                    Text("Обчислити")
+                }
+                Text(result, color = Color.White, style = MaterialTheme.typography.bodyLarge)
+            }
+        }
+        Text("Довідник формул", color = Color(0xFF65F0D9), style = MaterialTheme.typography.titleLarge)
         formulas.forEach { (name, description) ->
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -402,7 +468,7 @@ private fun FormulaReferenceScreen(onBack: () -> Unit) {
             }
         }
         Text(
-            "Для змінного струму та реальних навантажень потрібні додаткові параметри й відповідні стандарти. Не використовуй цей довідник як інструкцію з монтажу або проєктування.",
+            "Це лише навчальна модель, а не інструмент для проєктування, монтажу чи перевірки електроустановок. Для змінного струму, реальних навантажень і захисних апаратів потрібні додаткові параметри, стандарти та перевірка кваліфікованого фахівця.",
             color = Color(0xFFAFBECC), style = MaterialTheme.typography.bodySmall
         )
     }
